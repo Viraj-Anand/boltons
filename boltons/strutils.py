@@ -83,6 +83,8 @@ def under2camel(under_string):
     >>> under2camel('complex_tokenizer')
     'ComplexTokenizer'
     """
+    if not under_string:
+        return ''
     return ''.join(w.capitalize() or '_' for w in under_string.split('_'))
 
 
