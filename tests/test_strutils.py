@@ -443,3 +443,8 @@ def test_args2cmd_sep():
     assert strutils.args2cmd(['aa', 'bb']) == 'aa bb'
     assert strutils.args2cmd(['aa', 'bb'], sep='|') == 'aa|bb'
     assert strutils.args2cmd(['a a', 'bb'], sep='|') == '"a a"|bb'
+
+
+def test_under2camel_empty():
+    assert strutils.under2camel("") == ""
+    assert strutils.under2camel("a_b") == "AB"
