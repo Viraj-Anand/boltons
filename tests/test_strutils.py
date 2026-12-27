@@ -375,8 +375,6 @@ def test_multi_replace_compiled_flags():
 
 def test_slugify_backslash():
     assert strutils.slugify('a\\b') == 'a_b'
-
-
     assert strutils.split_punct_ws('a\\b]c') == ['a', 'b', 'c']
 
 
