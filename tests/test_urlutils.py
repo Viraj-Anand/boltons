@@ -135,6 +135,19 @@ def test_invalid_port():
         URL('http://reader.googlewebsite.com:neverforget')
 
 
+@pytest.mark.parametrize('port', ['65536', '99999', '-1', '100000000000'])
+def test_port_out_of_range(port):
+    with pytest.raises(urlutils.URLParseError, match='port out of range'):
+        URL('http://example.com:' + port)
+    with pytest.raises(urlutils.URLParseError, match='port out of range'):
+        urlutils.parse_url('http://[::1]:' + port + '/path')
+
+
+@pytest.mark.parametrize('port', [0, 1, 80, 65535])
+def test_port_in_range(port):
+    assert URL('http://example.com:%d' % port).port == port
+
+
 def test_invalid_ipv6():
     invalid_ipv6_ips = ['2001::0234:C1ab::A0:aabc:003F',
                         '2001::1::3F']
