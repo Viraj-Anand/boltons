@@ -568,6 +568,9 @@ def bytes2human(nbytes, ndigits=0):
     >>> bytes2human(1024 ** 8)
     '1Y'
     """
+    # bool is a subclass of int, so True/False would silently become 1/0.
+    if isinstance(nbytes, bool):
+        raise TypeError(f'expected a number of bytes, not bool {nbytes!r}')
     if isinstance(nbytes, float) and not math.isfinite(nbytes):
         raise ValueError(f'expected a finite number of bytes, not {nbytes!r}')
     abs_bytes = abs(nbytes)
