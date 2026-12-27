@@ -402,3 +402,36 @@ def test_complement_set_identities(op, ref):
             res = op(_make_cset(a, rep_a), _make_cset(b, rep_b))
             got = {x for x in _UNIVERSE if x in res}
             assert got == ref(a, b), (op, a, rep_a, b, rep_b)
+
+
+def test_complement_frozenset_inplace_stable_hash():
+    # https://github.com/mahmoud/boltons/issues/916
+    frozen = complement(frozenset('ab'))
+    h = hash(frozen)
+    original = frozen
+    for op, arg in [(operator.ior, set('c')), (operator.iand, set('abc')),
+                    (operator.isub, set('a')), (operator.ixor, set('a')),
+                    (operator.ior, complement(frozenset('b')))]:
+        before = hash(original)
+        frozen = op(frozen, arg)
+        assert hash(original) == before == h  # original untouched
+        assert frozen is not original  # rebound to a new object
+    assert original == complement(frozenset('ab'))
+    for name, arg in [('update', set('c')), ('discard', set('a')),
+                      ('add', 'a'), ('remove', 'c'), ('complement', None),
+                      ('symmetric_difference_update', set('a')),
+                      ('difference_update', set('a'))]:
+        with raises(TypeError):
+            m = getattr(original, name)
+            m() if arg is None else m(arg)
+        assert hash(original) == h
+
+    # mutable complements keep in-place behavior
+    mutable = complement(set('ab'))
+    ident = mutable
+    mutable |= set('c')
+    mutable -= set('a')
+    assert mutable is ident
+    mutable.update(set('b'))
+    mutable.add('a')
+    assert 'c' in mutable and 'b' not in mutable

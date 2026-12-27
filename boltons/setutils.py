@@ -631,6 +631,15 @@ class _ComplementSet:
             raise ValueError('one of included or excluded must be a set')
         self._included, self._excluded = included, excluded
 
+    @property
+    def _frozen(self):
+        wrapped = self._excluded if self._included is None else self._included
+        return type(wrapped) is frozenset
+
+    def _check_mutable(self):
+        if self._frozen:
+            raise TypeError('cannot mutate a complement wrapping a frozenset')
+
     def __repr__(self):
         if self._included is None:
             return f'complement({repr(self._excluded)})'
@@ -648,6 +657,7 @@ class _ComplementSet:
 
     def complement(self):
         '''convert the current set to its complement in-place'''
+        self._check_mutable()
         self._included, self._excluded = self._excluded, self._included
 
     def __contains__(self, item):
@@ -656,6 +666,7 @@ class _ComplementSet:
         return item in self._included
 
     def add(self, item):
+        self._check_mutable()
         if self._included is None:
             if item in self._excluded:
                 self._excluded.remove(item)
@@ -663,12 +674,14 @@ class _ComplementSet:
             self._included.add(item)
 
     def remove(self, item):
+        self._check_mutable()
         if self._included is None:
             self._excluded.add(item)
         else:
             self._included.remove(item)
 
     def pop(self):
+        self._check_mutable()
         if self._included is None:
             raise NotImplementedError  # self.missing.add(random.choice(gc.objects()))
         return self._included.pop()
@@ -700,6 +713,8 @@ class _ComplementSet:
         inc, exc = _norm_args_notimplemented(other)
         if inc is NotImplemented:
             return NotImplemented
+        if self._frozen:  # hashable: never mutate, rebind like frozenset
+            return self.__and__(other)
         if self._included is None:
             if exc is None:  # - +
                 self._included, self._excluded = inc - self._excluded, None
@@ -739,6 +754,8 @@ class _ComplementSet:
         inc, exc = _norm_args_notimplemented(other)
         if inc is NotImplemented:
             return NotImplemented
+        if self._frozen:  # hashable: never mutate, rebind like frozenset
+            return self.__or__(other)
         if self._included is None:
             if exc is None:  # - +
                 self._excluded -= inc
@@ -752,6 +769,7 @@ class _ComplementSet:
         return self
 
     def update(self, items):
+        self._check_mutable()
         if type(items) in (set, frozenset):
             inc, exc = items, None
         elif type(items) is _ComplementSet:
@@ -771,6 +789,7 @@ class _ComplementSet:
                 self._included.update(inc)
 
     def discard(self, items):
+        self._check_mutable()
         if type(items) in (set, frozenset):
             inc, exc = items, None
         elif type(items) is _ComplementSet:
@@ -814,6 +833,7 @@ class _ComplementSet:
     __rxor__ = __xor__
 
     def symmetric_difference_update(self, other):
+        self._check_mutable()
         inc, exc = _norm_args_typeerror(other)
         if self._included is None:
             if exc is None:  # - +
@@ -955,6 +975,7 @@ class _ComplementSet:
                 return _ComplementSet(included=inc.difference(self._included))
 
     def difference_update(self, other):
+        self._check_mutable()
         try:
             self -= other
         except NotImplementedError:
@@ -964,6 +985,8 @@ class _ComplementSet:
         inc, exc = _norm_args_notimplemented(other)
         if inc is NotImplemented:
             return NotImplemented
+        if self._frozen:  # hashable: never mutate, rebind like frozenset
+            return self.__sub__(other)
         if self._included is None:
             if exc is None:  # - +
                 self._excluded |= inc
