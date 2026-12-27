@@ -99,6 +99,16 @@ def test_cache_sizes_on_repeat_insertions():
         assert initial_list_size == list_size_after_inserts
 
 
+def test_lru_on_miss_soft_miss_count():
+    lru = LRU(on_miss=lambda k: 'd')
+    assert lru['x'] == 'd'
+    assert lru.miss_count == 1
+    assert lru.soft_miss_count == 1
+    assert lru.hit_count == 0
+    assert lru['x'] == 'd'
+    assert (lru.hit_count, lru.miss_count, lru.soft_miss_count) == (1, 1, 1)
+
+
 def test_lru_basic():
     lru = LRU(max_size=1)
     repr(lru)                   # sanity

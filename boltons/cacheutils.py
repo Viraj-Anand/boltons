@@ -370,6 +370,7 @@ class LRU(LRI):
                 if self.on_miss is None:
                     raise
                 ret = self[key] = self.on_miss(key)
+                self.soft_miss_count += 1
                 return ret
 
             self.hit_count += 1
