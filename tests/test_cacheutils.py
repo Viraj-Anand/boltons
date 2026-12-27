@@ -1,5 +1,6 @@
 import string
 import sys
+import threading
 from abc import abstractmethod, ABCMeta
 
 import pytest
@@ -210,6 +211,62 @@ def test_lru_with_dupes_2():
         assert _test_linkage(lru._anchor, SIZE + 1), 'linked list invalid'
 
     return
+
+
+@pytest.mark.parametrize("cache_class", [LRU, LRI])
+def test_reciprocal_update_no_deadlock(cache_class):
+    # Regression: update() used to hold self._lock while reading E[k],
+    # which takes E's lock, so a.update(b) racing b.update(a) could deadlock.
+    barrier = threading.Barrier(2)
+
+    armed = threading.Event()
+
+    class BarrierCache(cache_class):
+        def keys(self):
+            # Make both threads reach the point of reading the other
+            # cache at the same time, maximizing lock-order contention.
+            if armed.is_set():
+                try:
+                    barrier.wait(timeout=5)
+                except threading.BrokenBarrierError:
+                    pass
+            return super().keys()
+
+    a = BarrierCache(max_size=10)
+    b = BarrierCache(max_size=10)
+    a.update({'a1': 1, 'a2': 2})
+    b.update({'b1': 3, 'b2': 4})
+    armed.set()
+
+    errors = []
+
+    def run(dst, src):
+        try:
+            dst.update(src)
+        except Exception as e:  # pragma: no cover
+            errors.append(e)
+
+    t1 = threading.Thread(target=run, args=(a, b), daemon=True)
+    t2 = threading.Thread(target=run, args=(b, a), daemon=True)
+    t1.start()
+    t2.start()
+    t1.join(timeout=10)
+    t2.join(timeout=10)
+
+    assert not t1.is_alive() and not t2.is_alive(), 'reciprocal update deadlocked'
+    armed.clear()
+    assert not errors
+    assert set(a.keys()) >= {'a1', 'a2', 'b1', 'b2'}
+    assert set(b.keys()) >= {'a1', 'a2', 'b1', 'b2'}
+
+
+def test_update_preserves_semantics():
+    lru = LRU(max_size=10)
+    lru.update({'a': 1}, b=2)
+    lru.update([('c', 3)])
+    lru.update(lru)
+    lru |= {'d': 4}
+    assert dict(lru) == {'a': 1, 'b': 2, 'c': 3, 'd': 4}
 
 
 def _test_linkage(dll, max_count=10000, prev_idx=0, next_idx=1):

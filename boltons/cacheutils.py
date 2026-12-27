@@ -299,12 +299,20 @@ class LRI(dict):
 
     def update(self, E=(), **F):
         # E and F are throwback names to the dict() __doc__
+        # When E is a mapping, snapshot its items *before* acquiring
+        # self._lock. Reading E may take E's own lock (e.g., when E is
+        # another LRI/LRU), and holding self._lock at the same time
+        # would allow reciprocal a.update(b) / b.update(a) calls from
+        # two threads to deadlock.
+        items = None
+        if E is not self and callable(getattr(E, 'keys', None)):
+            items = [(k, E[k]) for k in E.keys()]
         with self._lock:
             setitem = self.__setitem__
             if E is not self:
-                if callable(getattr(E, 'keys', None)):
-                    for k in E.keys():
-                        setitem(k, E[k])
+                if items is not None:
+                    for k, v in items:
+                        setitem(k, v)
                 else:
                     for k, v in E:
                         setitem(k, v)
