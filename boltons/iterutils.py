@@ -166,8 +166,21 @@ def split_iter(src, sep=None, maxsplit=None):
     if callable(sep):
         sep_func = sep
     elif not is_scalar(sep):
-        sep = frozenset(sep)
-        def sep_func(x): return x in sep
+        sep_list = list(sep)
+        try:
+            sep_set = frozenset(sep_list)
+        except TypeError:
+            # unhashable separators: fall back to list membership
+            sep = sep_list
+            def sep_func(x): return x in sep_list
+        else:
+            sep = sep_set
+            def sep_func(x):
+                try:
+                    return x in sep_set
+                except TypeError:
+                    # unhashable value, hashable separators
+                    return x in sep_list
     else:
         def sep_func(x): return x == sep
 

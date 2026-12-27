@@ -14,6 +14,7 @@ from boltons.iterutils import (first,
                                default_enter,
                                default_exit,
                                get_path)
+from boltons.iterutils import split_iter
 from boltons.namedutils import namedtuple
 
 CUR_PATH = os.path.abspath(__file__)
@@ -780,3 +781,11 @@ def test_frange_xfrange_zero_step():
         frange(10, step=0)
     with pytest.raises(ValueError):
         list(xfrange(10, step=0))
+
+
+def test_split_iter_unhashable():
+    # https://github.com/mahmoud/boltons/issues/879
+    assert list(split_iter([[1], None, [2]], sep=[None])) == [[[1]], [[2]]]
+    assert list(split_iter([[1], [0], [2]], sep=[[0]])) == [[[1]], [[2]]]
+    assert list(split_iter([1, None, [2]], sep=[None, 3])) == [[1], [[2]]]
+    assert list(split_iter([1, 0, 2], sep=[0])) == [[1], [2]]
