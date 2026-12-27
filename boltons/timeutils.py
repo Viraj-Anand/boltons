@@ -276,6 +276,14 @@ def decimal_relative_time(d, other=None, ndigits=0, cardinalize=True):
     bbound, bunit, bname = _BOUNDS[b_idx]
     f_diff = diff_seconds / timedelta.total_seconds(bunit)
     rounded_diff = round(f_diff, ndigits)
+    # rounding may push the value up to the next unit's lower bound
+    # (e.g. 59.6 seconds -> 60 seconds), so promote to that unit
+    while (b_idx + 1 < len(_BOUNDS)
+           and abs(rounded_diff) * bunit >= _BOUNDS[b_idx + 1][0]):
+        b_idx += 1
+        bbound, bunit, bname = _BOUNDS[b_idx]
+        f_diff = diff_seconds / timedelta.total_seconds(bunit)
+        rounded_diff = round(f_diff, ndigits)
     if cardinalize:
         return rounded_diff, _cardinalize_time_unit(bname, abs(rounded_diff))
     return rounded_diff, bname

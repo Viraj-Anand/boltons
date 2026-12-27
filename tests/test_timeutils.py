@@ -170,6 +170,23 @@ def test_relative_time_defaults_to_matching_timezone():
         assert relative_time(now) == '0 seconds ago'
 
 
+def test_decimal_relative_time_rounding_promotes_unit():
+    from boltons.timeutils import decimal_relative_time
+
+    now = datetime(2020, 1, 1)
+    cases = [
+        (timedelta(minutes=59, seconds=59), (1.0, 'hour')),
+        (timedelta(seconds=59.6), (1.0, 'minute')),
+        (timedelta(hours=23, minutes=59), (1.0, 'day')),
+        (timedelta(days=6, hours=18), (1.0, 'week')),
+        (timedelta(days=59, hours=18), (2.0, 'months')),
+    ]
+    for delta, expected in cases:
+        assert decimal_relative_time(now - delta, now) == expected
+        past, unit = expected
+        assert decimal_relative_time(now + delta, now) == (-past, unit)
+
+
 def test_us_timezone_dst_fold():
     unfolded = datetime(2011, 11, 6, 1, 30, tzinfo=Eastern, fold=0)
     folded = datetime(2011, 11, 6, 1, 30, tzinfo=Eastern, fold=1)
