@@ -165,8 +165,18 @@ class Bits:
             raise ValueError(f'Bits length must be non-negative, not {len_!r}')
         if val >= 2 ** len_:
             raise ValueError(f'value {val} cannot be represented with {len_} bits')
-        self.val = val  # data is stored internally as integer
-        self.len = len_
+        # data is stored internally as integer
+        object.__setattr__(self, 'val', val)
+        object.__setattr__(self, 'len', len_)
+
+    def __setattr__(self, name, value):
+        raise AttributeError(f'{type(self).__name__} objects are immutable')
+
+    def __delattr__(self, name):
+        raise AttributeError(f'{type(self).__name__} objects are immutable')
+
+    def __reduce__(self):
+        return (type(self), (self.val, self.len))
 
     def __getitem__(self, k):
         if type(k) is slice:

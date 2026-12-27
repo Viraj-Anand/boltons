@@ -157,3 +157,17 @@ def test_bits_rshift_past_width():
     assert len(shifted) == 0
     assert shifted.as_bin() == ''
     assert Bits('101') >> 1 == Bits('10')
+
+
+def test_bits_is_immutable():
+    import copy
+    import pickle
+    bits = Bits.from_int(0)
+    members = {bits}
+    with raises(AttributeError):
+        bits.val = 1
+    with raises(AttributeError):
+        bits.len = 8
+    assert bits in members and bits.as_list() == [False]
+    for clone in (copy.copy(bits), copy.deepcopy(bits), pickle.loads(pickle.dumps(bits))):
+        assert clone == bits and clone.len == bits.len
