@@ -1,4 +1,4 @@
-from boltons.statsutils import Stats, mode
+from boltons.statsutils import Stats, median_abs_dev, mode
 
 
 def test_stats_basic():
@@ -68,3 +68,8 @@ def test_format_histogram_counts_all_zero():
     from boltons.statsutils import format_histogram_counts
 
     assert format_histogram_counts([(0.0, 0), (1.0, 0)]) == '0.0: 0 |\n1.0: 0 |'
+
+
+def test_median_abs_dev_large_ints():
+    for offset in (0, 10**16):
+        assert median_abs_dev([offset, offset + 1, offset + 2]) == 1
