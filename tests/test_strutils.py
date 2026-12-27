@@ -375,7 +375,19 @@ def test_multi_replace_compiled_flags():
 
 def test_slugify_backslash():
     assert strutils.slugify('a\\b') == 'a_b'
+
+
     assert strutils.split_punct_ws('a\\b]c') == ['a', 'b', 'c']
+
+
+def test_split_punct_ws_unicode_whitespace():
+    assert strutils.split_punct_ws('a　b') == ['a', 'b']
+    assert strutils.split_punct_ws('a b c!d') == ['a', 'b', 'c', 'd']
+
+
+def test_slugify_unicode_whitespace():
+    assert strutils.slugify('Hello　World') == 'hello_world'
+    assert strutils.slugify('a b c') == 'a_b_c'
 
 
 def test_strip_ansi_non_utf8_bytes():

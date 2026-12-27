@@ -62,7 +62,8 @@ __all__ = ['camel2under', 'under2camel', 'slugify', 'split_punct_ws',
 
 
 _punct_ws_str = string.punctuation + string.whitespace
-_punct_re = re.compile('[' + re.escape(_punct_ws_str) + ']+')
+# ``\s`` matches any Unicode whitespace (e.g., U+3000) for str patterns
+_punct_re = re.compile('[' + re.escape(_punct_ws_str) + r'\s]+')
 _camel2under_re = re.compile('((?<=[a-z0-9])[A-Z]|(?!^)[A-Z](?=[a-z]))')
 
 
