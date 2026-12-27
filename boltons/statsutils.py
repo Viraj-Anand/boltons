@@ -127,6 +127,7 @@ system instrumentation package.
 
 
 import bisect
+import math
 from math import floor, ceil
 from collections import Counter
 
@@ -520,8 +521,12 @@ class Stats:
         equal to, greater than or below the group's mean.
         """
         mean = self.mean
-        if self.std_dev == 0:
-            if value == mean:
+        std_dev = self.std_dev
+        # treat floating point noise (see #896) as a zero deviation
+        # (tolerance is relative to the data's scale, with no absolute floor)
+        scale = max((abs(x) for x in self.data), default=0.0)
+        if std_dev <= 1e-12 * scale:
+            if value == mean or math.isclose(value, mean):
                 return 0
             if value > mean:
                 return float('inf')

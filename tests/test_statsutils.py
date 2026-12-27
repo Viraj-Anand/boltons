@@ -1,3 +1,5 @@
+import math
+
 from boltons.statsutils import Stats, mode
 
 
@@ -68,3 +70,21 @@ def test_format_histogram_counts_all_zero():
     from boltons.statsutils import format_histogram_counts
 
     assert format_histogram_counts([(0.0, 0), (1.0, 0)]) == '0.0: 0 |\n1.0: 0 |'
+
+
+def test_get_zscore_float_noise():
+    # see #896
+    assert Stats([0.1, 0.1, 0.1]).get_zscore(0.1) == 0
+    assert Stats([0.1, 0.1, 0.1]).get_zscore(0.2) == float('inf')
+    assert Stats([0.1, 0.1, 0.1]).get_zscore(0.0) == float('-inf')
+
+
+def test_get_zscore_small_scale():
+    # genuine small-scale data must not be treated as zero deviation
+    s = Stats([1e-13, 2e-13, 3e-13])
+    z = s.get_zscore(3e-13)
+    assert math.isfinite(z) and abs(z - 1.2247) < 1e-3
+    s = Stats([-1e-13, 0, 1e-13])
+    assert math.isfinite(s.get_zscore(1e-13))
+    assert s.get_zscore(0) == 0
+    assert Stats([0.0, 0.0]).get_zscore(0.0) == 0
